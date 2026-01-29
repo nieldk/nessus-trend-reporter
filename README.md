@@ -53,3 +53,6 @@ Scan_Master_Summary.xlsx:\
 Charts:\
   A bar chart comparing current vulnerability counts per scan.\
   A bar chart comparing the improvement rate % per scan.\
+  \
+Example:\
+![Example scan with 10 historic scans comparison](sample.jpg)
