@@ -134,8 +134,7 @@ def run_extraction(scan_input):
     if master_summary:
         master_df = pd.DataFrame(master_summary)
         overall_imp = ((total_start_vulns - total_current_vulns) / total_start_vulns * 100) if total_start_vulns > 0 else 0
-
-        master_filename = "Scan_Master_Summary.xlsx"
+        master_filename = f"Scan_Master_Summary_{datetime.now().strftime('%Y%m%d')}.xlsx"
         writer = pd.ExcelWriter(master_filename, engine='xlsxwriter')
         master_df.to_excel(writer, sheet_name='Summary', index=False, startrow=2)
         
