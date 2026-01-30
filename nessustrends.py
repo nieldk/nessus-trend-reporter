@@ -98,38 +98,48 @@ def run_extraction(scan_input):
             total_start_vulns += df_final.iloc[0]['Total_Vulns']
             total_current_vulns += df_final.iloc[-1]['Total_Vulns']
 
-            latest_row = df_final.iloc[-1]
-            master_summary.append({
-                'Scan Name': raw_name,
-                'Current Vulns': latest_row['Total_Vulns'],
-                'Improvement %': round(latest_row['Remediation_Rate_%'], 2),
-                'Latest Run': latest_row['Date']
-            })
+        # Calculate improvement from the VERY FIRST scan to the LATEST scan
+        first_vuln_count = df_final.iloc[0]['Total_Vulns']
+        latest_vuln_count = df_final.iloc[-1]['Total_Vulns']
 
-            # Save individual file
-            file_name = f"{scan_name}.xlsx"
-            writer = pd.ExcelWriter(file_name, engine='xlsxwriter')
+        # Avoid division by zero if the first scan had 0 vulns
+        if first_vuln_count > 0:
+            overall_scan_improvement = ((first_vuln_count - latest_vuln_count) / first_vuln_count) * 100
+        else:
+            overall_scan_improvement = 0
+
+        latest_row = df_final.iloc[-1]
+        master_summary.append({
+            'Scan Name': raw_name,
+            'Current Vulns': latest_vuln_count,
+            'Improvement %': round(overall_scan_improvement, 2),
+            'Latest Run': latest_row['Date']
+        })
+
+        # Save individual file
+        file_name = f"{scan_name}.xlsx"
+        writer = pd.ExcelWriter(file_name, engine='xlsxwriter')
+           
+        # Start data at row 2 to leave room for a Title header
+        df_final.to_excel(writer, sheet_name='TrendData', index=False, startrow=2)
             
-            # Start data at row 2 to leave room for a Title header
-            df_final.to_excel(writer, sheet_name='TrendData', index=False, startrow=2)
+        workbook  = writer.book
+        worksheet = writer.sheets['TrendData']
+        header_fmt = workbook.add_format({'bold': True, 'size': 14, 'font_color': 'red'})
             
-            workbook  = writer.book
-            worksheet = writer.sheets['TrendData']
-            header_fmt = workbook.add_format({'bold': True, 'size': 14, 'font_color': 'red'})
+        # Add the Scan Name clearly at the top of the sheet
+        worksheet.write('A1', f"Scan Name: {raw_name}", header_fmt)
+          
+        chart = workbook.add_chart({'type': 'line'})
+        chart.add_series({
+            'name': raw_name, # This adds the name to the chart legend
+            'categories': ['TrendData', 3, 0, 3 + len(df_final) - 1, 0],
+            'values':     ['TrendData', 3, 1, 3 + len(df_final) - 1, 1],
+        })
+        chart.set_title({'name': f"Vulnerability Trend: {raw_name}"})
             
-            # Add the Scan Name clearly at the top of the sheet
-            worksheet.write('A1', f"Scan Name: {raw_name}", header_fmt)
-            
-            chart = workbook.add_chart({'type': 'line'})
-            chart.add_series({
-                'name': raw_name, # This adds the name to the chart legend
-                'categories': ['TrendData', 3, 0, 3 + len(df_final) - 1, 0],
-                'values':     ['TrendData', 3, 1, 3 + len(df_final) - 1, 1],
-            })
-            chart.set_title({'name': f"Vulnerability Trend: {raw_name}"})
-            
-            worksheet.insert_chart('E2', chart)
-            writer.close()
+        worksheet.insert_chart('E2', chart)
+        writer.close()
 
     # --- MASTER SUMMARY GENERATION ---
     if master_summary:
